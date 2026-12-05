@@ -1,0 +1,464 @@
+
+body, table, th, td, tr, select, input, span, div {
+  font-family: 'Roboto', sans-serif !important;
+}
+:root {
+  --brand-primary: #d99b16;
+  --brand-secondary: #7a1527;
+}
+
+.text-brand-primary { color: var(--brand-primary) !important; }
+.text-brand-secondary { color: var(--brand-secondary) !important; }
+
+.bg-brand-primary { background-color: var(--brand-primary) !important; }
+.bg-brand-secondary { background-color: var(--brand-secondary) !important; }
+
+.bg-brand-primary-soft { background-color: color-mix(in srgb, var(--brand-primary) 12%, white) !important; }
+.bg-brand-secondary-soft { background-color: color-mix(in srgb, var(--brand-secondary) 10%, white) !important; }
+
+.border-brand-primary { border-color: var(--brand-primary) !important; }
+.border-brand-secondary { border-color: var(--brand-secondary) !important; }
+
+.row-stripe-primary td:first-child {
+  box-shadow: inset 4px 0 0 0 var(--brand-primary);
+}
+.row-stripe-secondary td:first-child {
+  box-shadow: inset 4px 0 0 0 var(--brand-secondary);
+}
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+    /* Karta profilu */
+        .player-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .card-name { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+        .card-pos-age { font-size: 0.85rem; color: #64748b; font-weight: 500; margin-top: -6px; }
+        .card-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+        .card-stat-item { display: flex; flex-direction: column; gap: 2px; }
+        .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; font-weight: 600; }
+        .card-minutes, .card-goals-xg { font-size: 0.95rem; font-weight: 700; color: #1e293b; }
+        .card-cards-row { display: flex; gap: 14px; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+        .card-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; color: #334155; }
+        .card-icon { width: 13px; height: 18px; border-radius: 2px; display: inline-block; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+        .yellow-card { background-color: #facc15; border: 1px solid #eab308; }
+        .red-card { background-color: #ef4444; border: 1px solid #dc2626; }
+        .rating-badge {
+            display: inline-block;
+            min-width: 42px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-align: center;
+            color: #fff;
+            font-variant-numeric: tabular-nums; /* Zarovná čísla přesně pod sebe v tabulkách */
+        }
+
+        .rating-elite { background-color: #0284c7; } /* Modrá */
+        .rating-good  { background-color: #16a34a; } /* Zelená */
+        .rating-avg   { background-color: #d97706; } /* Oranžová */
+        .rating-low   { background-color: #dc2626; } /* Červená */
+        .rating-none  { background-color: #64748b; opacity: 0.7; }
+  input.peer:checked + div { background-color: var(--brand-secondary) !important; }
+.rb-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(2px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.rb-modal-overlay.open {
+  display: flex;
+}
+
+.rb-modal-box {
+  background: #ffffff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  padding: 20px 24px;
+  position: relative;
+}
+
+.rb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rb-close-btn {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rb-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.rb-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.rb-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.rb-badge-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.rb-row {
+  display: grid;
+  grid-template-columns: 1.9fr 1fr 1.6fr 0.6fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.rb-row:last-child { border-bottom: none; }
+
+.rb-metric-name {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.rb-weight {
+  font-size: 11px;
+  color: #64748b;
+  margin-left: 4px;
+  font-weight: 500;
+}
+
+.rb-vals {
+  font-size: 12px;
+  color: #64748b;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-vals strong { color: #0f172a; }
+
+.rb-bar-track {
+  position: relative;
+  height: 10px;
+  background: #f1f5f9;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.rb-bar-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #94a3b8;
+  z-index: 2;
+}
+
+.rb-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+
+.rb-pos { background: #16a34a; }
+.rb-neg { background: #dc2626; }
+
+.rb-contrib {
+  text-align: right;
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-contrib.pos { color: #15803d; }
+.rb-contrib.neg { color: #b91c1c; }
+
+.rating-badge-clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.rating-badge-clickable:hover {
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+@media (max-width: 640px) {
+  .rb-row {
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+  }
+  .rb-bar-track { grid-column: 1 / -1; margin-top: 2px; }
+  .rb-vals { text-align: left; }
+}/* === PDF / TISKOVÉ STYLY === */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    font-size: 11px !important;
+  }
+
+  /* Skryje lišty, menu, patičku a vše označené .no-print */
+  header,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: flex !important;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Aby se karty a tabulky nelámaly v půlce mezi stránkami */
+  .print-avoid-break,
+  #concept-profile-container > div > div,
+  table,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Kompaktnější karty pro A4 */
+  .shadow-sm,
+  .shadow {
+    box-shadow: none !important;
+  }
+
+  /* Tmavý box s hypotézami udělá čistý pro tisk (šetří toner, čitelnější) */
+  #tab-opponent .bg-gray-900 {
+    background-color: #111827 !important;
+    color: #ffffff !important;
+  }
+  /* Vynucení vícesloupcového layoutu v PDF (přebije mobilní breakpoint Tailwindu) */
+  #tab-opponent .lg\:grid-cols-2,
+  #tab-evolution .lg\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  /* Menší vnitřní okraje karet, ať se to zbytečně neroztahuje na moc stránek */
+  #tab-opponent .p-5,
+  #tab-evolution .p-5,
+  #tab-evolution .p-4 {
+    padding: 12px !important;
+  }
+  .print-page-break {
+    break-before: page !important;
+    page-break-before: always !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+  /* Definice stránky na šířku */
+  @page landscape-page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  /* Třídy pro přepínání orientace (automaticky zalomí novou stránku) */
+  .print-landscape {
+    page: landscape-page;
+    break-before: page !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+
+.print-portrait {
+    page: auto !important;
+    break-before: auto !important;
+    page-break-before: auto !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+  
+  #print-league-table-slot {
+  break-before: page !important;
+  page-break-before: always !important;
+  margin-top: 0 !important;
+}
+.print-portrait:has(#opponent-key-players-container) {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+
+  .print-portrait:has(#opponent-key-players-container) h2 {
+    font-size: 16px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .kp-print-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .kp-sp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  /* Kompaktnější karty hráčů, aby se 6 karet + standardky vešly na 1 A4 */
+  #opponent-key-players-container .p-4,
+  #opponent-key-players-container .p-5 {
+    padding: 7px 9px !important;
+  }
+
+  #opponent-key-players-container .p-3 {
+    padding: 4px 7px !important;
+  }
+
+  #opponent-key-players-container .space-y-2\.5 > * + * {
+    margin-top: 5px !important;
+  }
+
+  #opponent-key-players-container .gap-2 {
+    gap: 4px !important;
+  }
+
+  #opponent-key-players-container .py-1\.5 {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  #opponent-key-players-container .mt-5 {
+    margin-top: 8px !important;
+  }
+
+  #opponent-key-players-container .text-base { font-size: 12px !important; line-height: 1.2 !important; }
+  #opponent-key-players-container .text-sm { font-size: 10.5px !important; }
+  #opponent-key-players-container .text-xs { font-size: 9.5px !important; }
+
+#print-opponent-intro-slot {
+    display: block !important;
+    width: 100% !important;
+    margin-bottom: 10px !important;
+  }
+
+  .print-intro-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+/* Zrušení horních okrajů na obalu Koncepce, ať nepřeteče výška */
+  .print-landscape:has(#concept-profile-container) {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+
+  .print-landscape:has(#concept-profile-container) > h2 {
+    font-size: 18px !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* Koncepce na šířku: 4 sloupce × 2 řady s jistotou na 1 list */
+  #concept-profile-container > div {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  #concept-profile-container > div > div {
+    padding: 10px !important;
+    gap: 8px !important;
+    border-top-width: 3px !important;
+    break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #concept-profile-container h3 {
+    font-size: 11.5px !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    min-height: 28px !important;
+    padding-bottom: 4px !important;
+  }
+
+  #concept-profile-container > div > div > div {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+  }
+
+  #concept-profile-container .bg-slate-50 {
+    padding: 7px 8px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #concept-profile-container .text-base {
+    font-size: 19px !important;
+  }
+
+  #concept-profile-container .text-xs {
+    font-size: 12px !important;
+  }
+
+  #concept-profile-container .text-\[10px\] {
+    font-size: 10px !important;
+  }
+}

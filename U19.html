@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANALYTIKA · U19</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style/style.css">
+  <!-- 1. Nejdříve se musí načíst hlavní knihovna Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+  <!-- 2. Až potom se může načíst její plugin pro popisky -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+  <!-- Tailwind a zbytek... -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          primary: 'var(--brand-primary)',
+          secondary: 'var(--brand-secondary)',
+        }
+      },
+      fontFamily: {
+        sans: ['Roboto', 'sans-serif'],
+      },
+      fontWeight: {
+        bold: '500',
+        black: '700',
+      }
+    }
+  }
+}
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/rating.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/scouting.js"></script>
+
+</head>
+<body class="bg-gray-100 text-gray-900 font-sans min-h-screen flex flex-col">
+
+  <!-- ==================== HLAVIČKA ==================== -->
+  <header class="bg-white border-b border-gray-300 px-6 py-4 flex flex-wrap justify-between items-center gap-4 shadow-sm lg:sticky lg:top-0 z-50">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded bg-brand-secondary text-white font-black flex items-center justify-center text-2xl shadow-inner">:D</div>
+      <div>
+        <h1 class="text-xl font-black tracking-tight uppercase flex items-center gap-1">
+          U19 <span class="text-gray-500 font-light">ANALYTIKA</span>
+        </h1>
+        <small class="text-xs text-gray-500 font-medium tracking-wide uppercase">Celostátní liga staršího dorostu · U19</small>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-6">
+      <div class="text-right">
+        <div class="text-sm font-bold text-gray-800">Sezona 2026/27</div>
+        <div class="text-xs text-gray-500 uppercase tracking-wide">Data k <span id="snapshot-date" class="font-bold text-gray-700">Načítám...</span></div>
+      </div>
+      
+<!-- NOVÝ PŘEPÍNAČ: Forma (Rolling 5 zápasů) - Na mobilu schováno (hidden), od tabletu výš vidět (sm:flex) -->
+      <div class="bg-blue-50 border border-blue-200 rounded p-2 flex-col mr-2 justify-center hidden sm:flex">
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="rolling-form-toggle" class="sr-only peer" onchange="toggleRollingForm()">
+            <div class="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+            <span class="ml-2 text-[10px] font-black text-blue-900 uppercase tracking-wider">Jen posledních 5 kol</span>
+        </label>
+      </div>
+      <!-- NOVÁ ROLETKA: Náš tým (Základ) -->
+      <div class="hidden md:flex bg-brand-primary-soft border border-grey-200 rounded p-2 flex flex-col mr-2">
+        <label for="global-myteam" class="text-[10px] text-brand-primary uppercase font-bold mb-1">Domácí tým</label>
+        <select id="global-myteam" onchange="updateMyTeam()" class="bg-white border border-brand-primary text-sm rounded px-2 py-1 outline-none min-w-[160px] font-semibold text-grey-600 shadow-sm">
+          <!-- Naplní se samo z JS -->
+        </select>
+      </div>
+      <div class="bg-brand-secondary-soft border border-gray-200 rounded p-2 flex flex-col">
+        <label for="global-opponent" class="text-[10px] text-gray-500 uppercase font-bold mb-1">Porovnat / soupeř</label>
+        <select id="global-opponent" onchange="updateOpponentViews()" class="bg-white border border-gray-300 text-sm rounded px-2 py-1 outline-none min-w-[160px] font-semibold text-grey-600 shadow-sm">
+          <option value="">-- Zvolte soupeře --</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== NAVIGACE ==================== -->
+  <nav class="bg-white border-b border-gray-300 px-6 flex gap-4 overflow-x-auto text-sm font-semibold tracking-wide uppercase shadow-sm">
+    <button onclick="switchTab('competition')" id="tab-btn-competition" class="px-2 py-3 border-b-[3px] border-brand-secondary text-gray-900 transition hover:text-brand-secondary">Ligový přehled</button>
+    <button onclick="switchTab('evolution')" id="tab-btn-evolution" class="px-2 py-3 border-b-[3px] border-transparent text-gray-500 transition hover:text-brand-secondary">Detail a porovnání</button>
+    <button onclick="switchTab('opponent')" id="tab-btn-opponent" class="px-2 py-3 border-b-[3px] border-transparent text-gray-500 transition hover:text-brand-secondary">Soupeř</button>
+    <button onclick="switchTab('ourteam')" id="tab-btn-ourteam" class="px-2 py-3 border-b-[3px] border-transparent text-gray-500 transition hover:text-brand-secondary">Náš tým</button>
+    <button onclick="switchTab('scouting')" id="tab-btn-scouting" class="px-2 py-3 border-b-[3px] border-transparent text-gray-500 transition hover:text-brand-secondary">Skauting</button>
+    <button onclick="switchTab('concept')" id="tab-btn-concept" class="px-2 py-3 border-b-[3px] border-transparent text-gray-500 transition hover:text-brand-secondary">Koncepce a metodika</button>
+  </nav>
+
+  <!-- ==================== HLAVNÍ OBSAH ==================== -->
+  <main class="flex-1 p-6 max-w-screen-2xl w-full mx-auto space-y-6">
+
+<!-- ========== ZÁLOŽKA 1: SOUTĚŽ V ČÍSLECH ========== -->
+    <section id="tab-competition" class="tab-content space-y-6">
+      
+      <div class="flex items-end justify-between border-b border-gray-300 pb-2">
+        <div>
+          <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">LIGOVÝ BENCHMARK</p>
+          <h2 class="text-2xl font-black text-gray-900 tracking-tight">Výkony v kontextu ligy</h2>
+        </div>
+      </div>
+
+      <!-- 4 Hlavní statistiky (Hero grid) -->
+<div id="tab-1" class="space-y-6">
+  <!-- Sem se vygenerují ty 4 karty -->
+  <div id="hero-stats-container"></div>
+  
+  <!-- Zbytek tvé první záložky (např. tabulka) -->
+</div>
+
+      <!-- Tabulka soutěže a Rychlý pohled na soupeře -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Tabulka soutěže -->
+        <div class="lg:col-span-2 bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+          <h3 class="text-lg font-bold text-gray-900">Tabulka výsledků soutěže</h3>
+          <p class="text-xs text-gray-500 mb-4">Z = zápasy · V = výhry · R = remízy · P = prohry · RB = rozdíl branek</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="py-2 px-2">Tým</th>
+                  <th class="py-2 px-1 text-center">Z</th>
+                  <th class="py-2 px-1 text-center">V</th>
+                  <th class="py-2 px-1 text-center">R</th>
+                  <th class="py-2 px-1 text-center">P</th>
+                  <th class="py-2 px-2 text-center">Skóre</th>
+                  <th class="py-2 px-1 text-center" title="Rozdíl branek">+/-</th>
+                  <th class="py-2 px-2 text-center text-gray-900 font-bold">Body</th>
+                  <th class="py-2 px-1 text-center" title="Body na zápas (Points Per Game)">PPG</th>
+                </tr>
+              </thead>
+              <tbody id="league-table-body" class="divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rychlý přehled vybraného soupeře -->
+        <div class="bg-gray-900 text-white border border-gray-800 rounded-lg shadow-sm p-5 flex flex-col">
+          <p class="text-xs text-gray-400 uppercase font-bold tracking-wide">Vybraný soupeř</p>
+          <h3 class="text-xl font-bold mb-4 text-brand-primary" id="side-opponent-name">Není vybrán</h3>
+          <p class="text-xs text-gray-400 mb-2 border-b border-gray-700 pb-2">Poslední výsledky (skóre z jeho pohledu):</p>
+          <div id="side-opponent-matches" class="space-y-2 flex-1 overflow-y-auto max-h-[350px] lg:max-h-[650px] text-sm">
+            <div class="text-gray-500 italic text-xs">Vyberte soupeře v horní liště.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ====================================================================== -->
+      <!-- ODDÍL: ANALÝZA PODLE KONCEPCE -->
+      <!-- ====================================================================== -->
+      <div class="mt-10 border-t border-gray-300 pt-8 space-y-6">
+        
+        <!-- Hlavní ovládací panel koncepce -->
+        <div class="flex flex-wrap justify-between items-end gap-4 bg-gray-50 p-5 border border-gray-200 rounded-lg shadow-inner">
+          <div>
+            <p class="text-xs text-brand-secondary uppercase font-bold tracking-wide">Herní složky</p>
+            <h2 class="text-xl font-black text-gray-900 tracking-tight">Detailní analýza podle koncepce</h2>
+            <p class="text-sm text-gray-500 mt-1">Grafy a tabulka níže se přizpůsobují vybrané analytické oblasti.</p>
+          </div>
+          
+          <div class="flex flex-col">
+            <label class="text-[10px] text-gray-500 uppercase font-bold mb-1">Zvolte oblast k analýze:</label>
+            <select id="concept-area-select" onchange="updateConceptArea()" class="bg-white border border-gray-300 text-sm rounded px-4 py-2 outline-none text-gray-900 shadow-sm font-bold cursor-pointer focus:border-brand-primary focus:ring-1 focus:ring-brand-primary min-w-[250px]">
+              <option value="1">Přímočarost a postup vpřed</option>
+              <option value="2">Odvaha a hrozba kolem boxu</option>
+              <option value="3">Efektivita a zakončení</option>
+              <option value="4">Aktivní obrana a presing</option>
+              <option value="5">Přepínání po zisku a ztrátě</option>
+              <option value="6">Hernost a kontrola míče</option>
+              <option value="7">Standardní situace</option>
+              <option value="8">Gegenpressing a okamžitý zisk</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- GRAFY VEDLE SEBE (Útok a obrana + Ligové srovnání) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          <!-- Horizontální sloupcový graf (Vázaný na koncepci) -->
+          <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex flex-col">
+            <div class="flex flex-col mb-4 gap-2">
+              <div class="flex justify-between items-start">
+                <h3 class="text-lg font-bold text-gray-900">Ligové srovnání (vybraná složka)</h3>
+              </div>
+              <select id="concept-metric-select" onchange="renderHorizontalBarChart()" class="border border-gray-300 rounded-md py-1.5 px-3 text-sm font-bold text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400">                <!-- Dynamicky se naplní z JS -->
+              </select>
+            </div>
+            <div class="relative h-[400px] w-full flex">
+              <canvas id="horizontalBarChart"></canvas>
+            </div>
+          </div>
+                    <!-- Scatter Plot (xG vs xGA) -->
+          <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex flex-col">
+            <h3 class="text-lg font-bold text-gray-900">Útok a obrana (xG vs xGA)</h3>
+            <p class="text-xs text-gray-500 mb-4">Základní efektivita. Vyšší xG = lepší útok. Nižší xGA = lepší obrana.</p>
+            <div class="relative h-[450px] w-full">
+              <canvas id="scatterChart"></canvas>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Detailní tabulka metrik (Plná šířka pod grafy) -->
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+          <h3 class="text-lg font-bold text-gray-900 mb-1">Průměrné hodnoty týmů (zápas)</h3>
+          <p class="text-xs text-gray-500 mb-4">Zobrazeny jsou všechny metriky ze zvolené herní složky. Řazeno dle první metriky.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-sans">
+              <thead id="metrics-table-head" class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+                <!-- Dynamické -->
+              </thead>
+              <tbody id="metrics-table-body" class="divide-y divide-gray-100 font-mono text-sm whitespace-nowrap">
+                <!-- Dynamické -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+      </div>
+
+    </section>
+    <!-- ========== ZÁLOŽKA 2: VLASTNÍ VÝVOJ ========== -->
+    <section id="tab-evolution" class="tab-content hidden space-y-6">
+      <!-- NOVÝ VELKÝ TRACKER POKRYTÍ DAT -->
+      <div id="big-data-tracker" class="w-full bg-white border-2 rounded-lg shadow-sm p-6 flex flex-col md:flex-row gap-8 items-center transition-all duration-300">
+        <!-- Zde se automaticky z JS vygeneruje velký progress bar a seznam chybějících zápasů -->
+      </div>
+      <div class="border-b border-gray-300 pb-2">
+        <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">VLASTNÍ VÝVOJ</p>
+        <h2 class="text-2xl font-black text-gray-900 tracking-tight">Jak si vedeme?</h2>
+        <p class="text-sm text-gray-600 mt-1">Vývoj vybraného týmu po zápasech a porovnání s ligovým průměrem podle koncepce.</p>
+      </div>
+
+      <!-- Grid pro dva sloupce (na mobilech pod sebou, na velkém monitoru vedle sebe) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    
+    <!-- LEVÝ SLOUPEC: Porovnání metrik (Head-to-Head) -->
+    <div class="bg-white rounded-lg shadow p-4 border-t-4 border-brand-secondary">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-gray-900">Porovnání metrik</h2>
+        <!-- Roletka nezávislá na první záložce -->
+        <select id="h2h-concept-select" onchange="renderH2H()" class="border border-gray-300 rounded-md py-1 px-2 text-sm font-bold text-brand-secondary bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-secondary">
+          <!-- Naplní se přes JS -->
+        </select>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse font-sans">
+          <thead id="h2h-head"></thead>
+          <tbody id="h2h-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PRAVÝ SLOUPEC: Forma (Posledních 5 utkání) -->
+    <div class="bg-white rounded-lg shadow p-4 border-t-4 border-brand-primary">
+      <h2 class="text-lg font-bold text-gray-900 mb-4">Forma (posledních 5 zápasů)</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <h3 id="form-my-team-name" class="font-bold text-brand-primary mb-3 border-b-2 border-brand-primary pb-1 uppercase tracking-wide text-sm">Náš tým</h3>
+          <div id="form-my-team-body" class="space-y-2"></div>
+        </div>
+        <div>
+          <h3 id="form-opp-team-name" class="font-bold text-brand-secondary mb-3 border-b-2 border-brand-secondary pb-1 uppercase tracking-wide text-sm">Soupeř</h3>
+          <div id="form-opp-team-body" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+<!-- NOVÝ ANALYTICKÝ DASHBOARD (Místo starého vývoje xG) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        
+        <!-- LEVÁ STRANA: Triptych (Trojice) taktických ukazatelů -->
+        <div class="flex flex-col gap-6">
+            
+            <!-- 1. Struktura obranného bloku -->
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex-1">
+                <h3 class="text-lg font-bold text-gray-900 mb-1">Struktura obranného bloku</h3>
+                <p class="text-[10px] text-gray-500 uppercase tracking-wide mb-3">Kde tým primárně získává míče?</p>
+                <div class="relative h-[120px] w-full">
+                    <canvas id="recoveriesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 2. Územní dominance (Field Tilt) -->
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex-1">
+                <h3 class="text-lg font-bold text-gray-900 mb-1">Územní dominance (Field Tilt)</h3>
+                <p class="text-[10px] text-gray-500 uppercase tracking-wide mb-3">Podíl přihrávek ve finální třetině hřiště</p>
+                <div class="relative h-[120px] w-full">
+                    <canvas id="fieldTiltChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 3. Vektor ofenzivní hrozby -->
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex-1">
+                <h3 class="text-lg font-bold text-gray-900 mb-1">Vektor ofenzivní hrozby</h3>
+                <p class="text-[10px] text-gray-500 uppercase tracking-wide mb-3">Jaké zbraně tým volí k překonání obrany?</p>
+                <div class="relative h-[120px] w-full">
+                    <canvas id="attackVectorChart"></canvas>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- PRAVÁ STRANA: Taktický profil (Velký 8-osý Radar) -->
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex flex-col justify-center items-center">
+          <h3 class="text-lg font-bold text-gray-900 mb-4 self-start">Taktický profil - porovnání</h3>
+          <!-- Velkorysé plátno pro nového pavouka -->
+          <div class="relative h-full min-h-[450px] w-full max-w-xl flex items-center justify-center">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+      </div>
+<!-- NOVÝ MODUL: HYBRIDNÍ OČEKÁVANÉ BODY (xPTS) -->
+      <div class="mt-8 bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+        <div class="mb-6">
+          <h3 class="text-xl font-black text-gray-900 tracking-tight">Tabulka Expected Points</h3>
+          <p class="text-sm text-gray-500 mt-1">Počítáno skrz Poissonovo rozdělení z xG dat. Kde chybí data, počítá se realita.</p>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left font-sans">
+            <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="py-3 px-3">Tým</th>
+                <th class="py-3 px-2 text-center" title="Celkem odehraných zápasů">Z</th>
+                <th class="py-3 px-2 text-center" title="Kolik z nich bylo počítáno přes xG data">Data</th>
+                <th class="py-3 px-2 text-center text-gray-900">Skutečné body</th>
+                <th class="py-3 px-2 text-center text-indigo-700 font-bold bg-indigo-50/50">xPts</th>
+                <th class="py-3 px-2 text-center text-gray-600 rounded-tr" title="Skutečné body minus xPts">Rozdíl</th>
+              </tr>
+            </thead>
+            <tbody id="hybrid-xpts-body" class="divide-y divide-gray-100">
+              <!-- JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== ZÁLOŽKA 3: PŘÍPRAVA NA SOUPEŘE ========== -->
+    <section id="tab-opponent" class="tab-content hidden space-y-6">
+      <div class="border-b border-gray-300 pb-2">
+        <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Podklady pro zápasový plán</p>
+        <h2 class="text-2xl font-black text-gray-900 tracking-tight" id="prep-opponent-title">Zvolte soupeře v hlavičce</h2>
+        <p class="text-sm text-gray-600 mt-1">Nejprve čtěte data, pak ověřte chování ve videu.</p>
+      </div>
+      <button onclick="exportOpponentPDF()" class="no-print px-4 py-2 text-xs font-bold bg-brand-secondary hover:opacity-90 text-white rounded shadow-sm transition uppercase tracking-wide">
+    Export PDF (Soupeř)
+  </button>
+<div id="print-opponent-intro-slot" class="print-only mb-4"></div>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+        <h3 class="text-lg font-bold text-gray-900 mb-4">Zápasy soupeře</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-700">
+            <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="py-2.5 px-3">Datum</th>
+                <th class="py-2.5 px-3">Soupeř</th>
+                <th class="py-2.5 px-2 text-center">Hřiště</th>
+                <th class="py-2.5 px-2 text-center">Skóre</th>
+                <th class="py-2 px-2 text-center text-indigo-700">Formace</th>
+                <th class="py-2.5 px-2 text-right">xG</th>
+                <th class="py-2.5 px-2 text-right">xGA</th>
+                <th class="py-2.5 px-2 text-right">Rozdíl xG</th>
+                <th class="py-2.5 px-2 text-right">Střely</th>
+                <th class="py-2.5 px-2 text-right">PPDA</th>
+              </tr>
+            </thead>
+            <tbody id="opponent-matches-body" class="divide-y divide-gray-100 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="print-league-table-slot" class="print-only print-portrait mt-4 flex-col"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 print-landscape">
+        
+        <!-- Taktická DNA -->
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex flex-col">
+          <h3 class="text-lg font-bold text-gray-900 mb-1">Taktická DNA (Styl hry)</h3>
+          <p class="text-xs text-gray-500 mb-4">Vizuální porovnání stylu soupeře vůči ligovému průměru (černá ryska).</p>
+          <div id="opp-tactical-dna" class="space-y-4 mt-1 flex-1">
+            <div class="text-xs text-gray-400 italic">Zvolte soupeře v hlavičce...</div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-6 h-full">
+        <!-- Liší se doma a venku -->
+          <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex flex-col">
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Liší se doma a venku?</h3>
+            <p class="text-xs text-gray-500 mb-4">Průměry na dostupný zápas; rozdílní soupeři mohou ovlivnit rozdíl.</p>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="py-2 px-2">Hřiště</th>
+                  <th class="py-2 px-2 text-center">Z</th>
+                  <th class="py-2 px-2 text-right">xG</th>
+                  <th class="py-2 px-2 text-right">xGA</th>
+                  <th class="py-2 px-2 text-right">Střely</th>
+                  <th class="py-2 px-2 text-right">PPDA</th>
+                </tr>
+              </thead>
+            <tbody id="opp-splits-body" class="divide-y divide-gray-100 font-mono text-gray-700"></tbody>
+            </table>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 flex-1">
+            <h3 class="text-md font-bold text-gray-900 flex items-center gap-2 mb-1">
+            Výkony podle rozestavení
+            </h3>
+            <p class="text-xs text-gray-500 mb-3">Statistiky seskupené podle primární formace.</p>
+            <div id="opponent-formations-container" class="overflow-x-auto">
+            <!-- Sem naše JS funkce z předchozího kroku vygeneruje tabulku -->
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      
+
+<div class="mt-8 border-t border-gray-300 pt-6 space-y-6 print-landscape">
+  <h2 class="text-2xl font-black text-gray-900 tracking-tight">Skauting: Profil soupeře dle koncepce</h2>
+  <div id="concept-profile-container"></div>
+</div>
+<!-- KLÍČOVÍ HRÁČI & STANDARDKY SOUPEŘE (Vlastní list A4 v PDF) -->
+<div class="mt-8 border-t border-gray-300 pt-6 space-y-4 print-portrait">
+  <div>
+    <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Individuální hrozby</p>
+    <h2 class="text-2xl font-black text-gray-900 tracking-tight">Klíčoví hráči a exekutoři standardek</h2>
+    <p class="text-xs text-gray-500 mt-0.5 no-print">Kliknutím na jméno otevřeš dole Pizza graf, kliknutím na známku rozpad ratingu.</p>
+  </div>
+  <div id="opponent-key-players-container">
+    <div class="text-sm text-gray-400 italic">Vyberte soupeře v hlavičce...</div>
+  </div>
+</div>
+<div class="mt-8 border-t border-gray-300 pt-6 no-print">
+    <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+        <h3 class="text-xl font-bold text-gray-900">Individuální skauting hráče</h3>
+        
+        <!-- Přepínač (Toggle) pro porovnání -->
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="compare-toggle" class="sr-only peer" onchange="toggleCompareMode()">
+            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+            <span class="ml-3 text-sm font-bold text-gray-700">Porovnat s jiným hráčem</span>
+        </label>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 no-print">
+  <button onclick="exportPlayerPNG('', 'basic')" class="px-3 py-1.5 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 rounded border border-gray-300 transition">
+    PNG Profil
+  </button>
+  <button onclick="exportPlayerPNG('', 'compare')" class="px-3 py-1.5 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 rounded border border-gray-300 transition">
+    PNG Porovnání
+  </button>
+  <button onclick="exportPlayerPNG('', 'extended')" class="px-3 py-1.5 text-xs font-bold bg-brand-secondary hover:opacity-90 text-white rounded shadow-sm transition">
+    PNG Rozšířený (+ indexy)
+  </button>
+  <button onclick="exportPlayerPNG('', 'compare-extended')" class="px-3 py-1.5 text-xs font-bold bg-gray-900 hover:bg-gray-800 text-white rounded shadow-sm transition">
+  PNG Porovnání (+ indexy)
+</button>
+</div>
+<div class="mb-6 bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-inner flex flex-col sm:flex-row items-center justify-between gap-6">
+    
+    <!-- Levá část: Posuvník minut -->
+    <div class="flex-1 w-full flex flex-col">
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Minimální odehrané minuty: <span id="min-minutes-val" class="text-grey-300 text-lg ml-1 tabular-nums">300</span></label>
+        <input type="range" id="min-minutes-slider" min="0" max="1500" step="50" value="300" class="w-full cursor-pointer">
+    </div>
+
+    <!-- Pravá část: Výběr referenční skupiny (Pozice) -->
+    <div class="flex flex-col w-full sm:w-1/3">
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Počítat percentil vůči:</label>
+        <select id="position-filter-select" class="bg-white border border-gray-300 text-sm rounded px-3 py-1.5 outline-none font-bold text-gray-700 shadow-sm cursor-pointer focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+            <option value="All">Celá liga (Všichni v poli)</option>
+            <option value="Obrana">Pouze obránci (CB, LB, RB, WB)</option>
+            <option value="Záloha">Pouze záložníci (DM, CM, AM, LM, RM)</option>
+            <option value="Útok">Pouze útočníci (CF, WF, RW, LW)</option>
+        </select>
+    </div>
+<div class="flex flex-col w-full sm:w-1/4 justify-center gap-2">
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Speciální filtr:</label>
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="set-pieces-toggle" class="sr-only peer" onchange="updatePizzaFilters()">
+            <div class="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+            <span class="ml-2 text-xs font-bold text-gray-700">Jen exekutoři</span>
+        </label>
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="gk-only-toggle" class="sr-only peer" onchange="updatePizzaFilters()">
+            <div class="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+            <span class="ml-2 text-xs font-bold text-gray-700">Pouze brankáři</span>
+        </label>
+    </div>
+</div>
+    <!-- Wrapper s overflow-x pro menší obrazovky -->
+    <div class="flex overflow-x-auto pb-4 snap-x" id="scouting-wrapper">
+ 
+        <!-- LEVÁ STRANA: Původní hráč -->
+        <div id="scouting-left" class="w-full min-w-full flex-shrink-0 snap-center transition-all duration-500 ease-in-out flex flex-col">
+            <select id="opponent-player-select" onchange="renderPizzaChart(this.value, document.getElementById('global-opponent').value, 'opponent-pizza-canvas', 'opponent-player-card')" class="border border-gray-300 rounded p-2 mb-6 shadow-sm w-full max-w-sm font-bold text-grey-300">
+                <option value="">-- Nejdřív zvolte soupeře v hlavičce --</option>
+            </select>
+
+            <div class="flex-1 flex flex-col 2xl:grid 2xl:grid-cols-3 gap-6">
+                <div class="2xl:col-span-1" id="opponent-player-card" style="display:none;">
+                    <div class="player-card">
+                        <div class="card-name">-</div>
+                        <div class="card-pos-age">-</div>
+                        <div class="card-stats-grid">
+                            <div class="card-stat-item"><span class="stat-label">Minuty / Zápasy</span><span class="card-minutes">-</span></div>
+                            <div class="card-stat-item"><span class="stat-label">Góly / xG</span><span class="card-goals-xg">-</span></div>
+                        </div>
+                        <div class="card-cards-row">
+                            <div class="card-pill"><span class="card-icon yellow-card"></span><span class="card-yellow">0</span></div>
+                            <div class="card-pill"><span class="card-icon red-card"></span><span class="card-red">0</span></div>
+                        </div>
+                        <!-- Skrytý modul pro standardky -->
+<div class="card-set-pieces mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    
+    <!-- 1. patro: Průměry na 90 minut -->
+    <div class="mb-2">
+        <span class="text-[9px] uppercase font-bold text-brand-primary block mb-1">Exekuce / 90 min</span>
+        <div class="flex gap-5 text-sm font-black text-gray-800">
+            <div title="Rohové kopy" class="flex items-center gap-1.5"><span class="opacity-80">🚩</span> <span class="sp-corners">0</span></div>
+            <div title="Přímé kopy" class="flex items-center gap-1.5"><span class="opacity-80">🎯</span> <span class="sp-freekicks">0</span></div>
+        </div>
+    </div>
+    
+    <!-- 2. patro: Absolutní počet penalt -->
+    <div class="border-t border-gray-100 pt-2">
+        <span class="text-[9px] uppercase font-bold text-gray-500 block mb-1">Zahrávané penalty (celkem)</span>
+        <div title="Penalty" class="text-sm font-black text-gray-800 flex items-center gap-1.5">
+            <span class="opacity-80">⚽</span> <span class="sp-penalties">0</span>
+        </div>
+    </div>
+    
+  </div>
+  <!-- Skrytý modul pro brankáře -->
+<div class="card-gk-stats mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    <span class="text-[9px] uppercase font-bold text-brand-secondary block mb-2">Brankářské statistiky (celkem)</span>
+    <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Čistá konta</span>
+            <span class="gk-clean-sheets text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Obdr. góly</span>
+            <span class="gk-conceded text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Střely proti</span>
+            <span class="gk-shots text-sm font-black text-gray-800">0</span>
+        </div>
+    </div>
+</div>
+                    </div>
+                </div>
+                <div class="mt-auto 2xl:mt-0 2xl:col-span-2 relative h-[450px]">
+                    <canvas id="opponent-pizza-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRAVÁ STRANA: Hráč pro porovnání (Základně skryto) -->
+        <div id="scouting-right" class="w-0 min-w-0 opacity-0 overflow-hidden flex-shrink-0 snap-center transition-all duration-500 ease-in-out flex flex-col">
+            
+            <div class="flex flex-col sm:flex-row gap-2 mb-6">
+                <!-- Výběr TÝMU pro porovnání -->
+                <select id="compare-team-select" onchange="compareTeamChanged()" class="border border-gray-300 rounded p-2 shadow-sm w-full sm:w-1/2">
+                    <option value="">-- Zvolte tým --</option>
+                </select>
+                <!-- Výběr HRÁČE pro porovnání -->
+                <select id="compare-player-select" onchange="renderPizzaChart(this.value, document.getElementById('compare-team-select').value, 'compare-pizza-canvas', 'compare-player-card')" class="border border-gray-300 rounded p-2 shadow-sm w-full sm:w-1/2 font-bold text-gray-800" disabled>
+                    <option value="">-- Vyberte hráče --</option>
+                </select>
+            </div>
+
+            <div class="flex-1 flex flex-col 2xl:grid 2xl:grid-cols-3 gap-6">
+                <div class="2xl:col-span-1" id="compare-player-card" style="display:none;">
+                    <div class="player-card">
+                        <div class="card-name">-</div>
+                        <div class="card-pos-age">-</div>
+                        <div class="card-stats-grid">
+                            <div class="card-stat-item"><span class="stat-label">Minuty / Zápasy</span><span class="card-minutes">-</span></div>
+                            <div class="card-stat-item"><span class="stat-label">Góly / xG</span><span class="card-goals-xg">-</span></div>
+                        </div>
+                        <div class="card-cards-row">
+                            <div class="card-pill"><span class="card-icon yellow-card"></span><span class="card-yellow">0</span></div>
+                            <div class="card-pill"><span class="card-icon red-card"></span><span class="card-red">0</span></div>
+                        </div>
+<!-- Skrytý modul pro standardky -->
+<div class="card-set-pieces mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    
+    <!-- 1. patro: Průměry na 90 minut -->
+    <div class="mb-2">
+        <span class="text-[9px] uppercase font-bold text-brand-primary block mb-1">Exekuce / 90 min</span>
+        <div class="flex gap-5 text-sm font-black text-gray-800">
+            <div title="Rohové kopy" class="flex items-center gap-1.5"><span class="opacity-80">🚩</span> <span class="sp-corners">0</span></div>
+            <div title="Přímé kopy" class="flex items-center gap-1.5"><span class="opacity-80">🎯</span> <span class="sp-freekicks">0</span></div>
+        </div>
+    </div>
+    
+    <!-- 2. patro: Absolutní počet penalt -->
+<div class="border-t border-gray-100 pt-2">
+        <span class="text-[9px] uppercase font-bold text-gray-500 block mb-1">Zahrávané penalty (celkem)</span>
+        <div title="Penalty" class="text-sm font-black text-gray-800 flex items-center gap-1.5">
+            <span class="opacity-80">⚽</span> <span class="sp-penalties">0</span>
+        </div>
+    </div>
+    
+</div>
+                      <!-- Skrytý modul pro brankáře -->
+<div class="card-gk-stats mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    <span class="text-[9px] uppercase font-bold text-red-600 block mb-2">Brankářské statistiky (celkem)</span>
+    <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Čistá konta</span>
+            <span class="gk-clean-sheets text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Obdr. góly</span>
+            <span class="gk-conceded text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Střely proti</span>
+            <span class="gk-shots text-sm font-black text-gray-800">0</span>
+        </div>
+    </div>
+</div>
+                    </div>
+                </div>
+                <div class="mt-auto 2xl:mt-0 2xl:col-span-2 relative h-[450px]">
+                    <canvas id="compare-pizza-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+      <!-- Co ověřit a převést do plánu -->
+      <div class="bg-gray-900 text-white border border-gray-800 rounded-lg shadow-sm p-5 no-print">
+        <h3 class="text-lg font-bold text-brand-primary mb-1">Co ověřit a převést do zápasového plánu?</h3>
+        <p class="text-xs text-gray-400 mb-4">Hypotézy pro video na základě datových anomálií proti ligovému průměru.</p>
+        <ul class="list-disc pl-5 space-y-2 text-sm text-gray-300" id="opp-hypotheses">
+          <li class="italic text-gray-500">Nejprve zvolte soupeře v hlavičce.</li>
+        </ul>
+      </div>
+
+    </section>
+    <!-- ========== ZÁLOŽKA 4: Náš tým ========== -->
+<section id="tab-ourteam" class="tab-content hidden space-y-6">
+  <div class="space-y-4">
+    <div>
+      <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Individuální přehled kádru</p>
+      <h2 class="text-2xl font-black text-gray-900 tracking-tight">Klíčoví hráči a exekutoři standardek</h2>
+      <p class="text-xs text-gray-500 mt-0.5">Kliknutím na kartu hráče otevřeš dole Pizza graf, kliknutím na známku rozpad ratingu.</p>
+    </div>
+    <div id="our-key-players-container">
+      <div class="text-sm text-gray-400 italic">Načítám hráčská data...</div>
+    </div>
+  </div>
+  <div class="mt-8 border-t border-gray-300 pt-6">
+    <div class="flex flex-wrap justify-between items-center mb-4 gap-4">
+        <h3 class="text-xl font-bold text-gray-900">Individuální skauting hráče</h3>
+
+        <!-- Přepínač (Toggle) pro porovnání (Náš tým) -->
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="our-compare-toggle" class="sr-only peer" onchange="toggleCompareMode('our-')">
+            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-secondary"></div>
+            <span class="ml-3 text-sm font-bold text-gray-700">Porovnat s jiným hráčem</span>
+        </label>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 no-print">
+      <button onclick="exportPlayerPNG('our-', 'basic')" class="px-3 py-1.5 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 rounded border border-gray-300 transition">
+        PNG Profil
+      </button>
+      <button onclick="exportPlayerPNG('our-', 'compare')" class="px-3 py-1.5 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 rounded border border-gray-300 transition">
+        PNG Porovnání
+      </button>
+      <button onclick="exportPlayerPNG('our-', 'extended')" class="px-3 py-1.5 text-xs font-bold bg-brand-secondary hover:opacity-90 text-white rounded shadow-sm transition">
+        PNG Rozšířený (+ indexy)
+      </button>
+      <button onclick="exportPlayerPNG('our-', 'compare-extended')" class="px-3 py-1.5 text-xs font-bold bg-gray-900 hover:bg-gray-800 text-white rounded shadow-sm transition">
+        PNG Porovnání (+ indexy)
+      </button>
+    </div>
+    <!-- KONTROLNÍ PANEL PRO NÁŠ TÝM (Minuty a Pozice) -->
+<div class="mb-6 bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-inner flex flex-col sm:flex-row items-center justify-between gap-6">
+    <div class="flex-1 w-full flex flex-col">
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Minimální odehrané minuty: <span id="our-min-minutes-val" class="text-grey-300brand-secondary text-lg ml-1 tabular-nums">300</span></label>
+        <input type="range" id="our-min-minutes-slider" min="0" max="1500" step="50" value="300" class="w-full cursor-pointer">
+    </div>
+    <div class="flex flex-col w-full sm:w-1/3">
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Srovnat s (Referenční skupina):</label>
+        <select id="our-position-filter-select" class="bg-white border border-gray-300 text-sm rounded px-3 py-1.5 outline-none font-bold text-gray-700 shadow-sm cursor-pointer focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+            <option value="All">Celá liga (Všichni v poli)</option>
+            <option value="Obrana">Pouze obránci (CB, LB, RB, WB)</option>
+            <option value="Záloha">Pouze záložníci (DM, CM, AM, LM, RM)</option>
+            <option value="Útok">Pouze útočníci (CF, WF, RW, LW)</option>
+        </select>
+    </div>
+    <!-- Třetí část: Přepínač na standardky -->
+<!-- Třetí část: Přepínače (Standardky + Brankáři) -->
+    <div class="flex flex-col w-full sm:w-1/4 justify-center gap-2">
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Speciální filtr:</label>
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="our-set-pieces-toggle" class="sr-only peer" onchange="updatePizzaFilters()">
+            <div class="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-secondary"></div>
+            <span class="ml-2 text-xs font-bold text-gray-700">Jen exekutoři</span>
+        </label>
+        <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="our-gk-only-toggle" class="sr-only peer" onchange="updatePizzaFilters()">
+            <div class="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-secondary"></div>
+            <span class="ml-2 text-xs font-bold text-gray-700">Pouze brankáři</span>
+        </label>
+    </div>
+</div>
+    <!-- Wrapper s overflow-x pro menší obrazovky -->
+    <div class="flex overflow-x-auto pb-4 snap-x" id="our-scouting-wrapper">
+        
+        <!-- LEVÁ STRANA: Náš hráč -->
+        <div id="our-scouting-left" class="w-full min-w-full flex-shrink-0 snap-center transition-all duration-500 ease-in-out flex flex-col">
+            <select id="our-player-select" onchange="renderPizzaChart(this.value, CONFIG.ourTeam, 'our-pizza-canvas', 'our-player-card')" class="border border-gray-300 rounded p-2 mb-6 shadow-sm w-full max-w-sm font-bold text-grey-300">
+                <option value="">-- Vyberte hráče --</option>
+            </select>
+
+            <div class="flex-1 flex flex-col 2xl:grid 2xl:grid-cols-3 gap-6">
+                <div class="2xl:col-span-1" id="our-player-card" style="display:none;">
+                    <div class="player-card">
+                        <div class="card-name">-</div>
+                        <div class="card-pos-age">-</div>
+                        <div class="card-stats-grid">
+                            <div class="card-stat-item"><span class="stat-label">Minuty / Zápasy</span><span class="card-minutes">-</span></div>
+                            <div class="card-stat-item"><span class="stat-label">Góly / xG</span><span class="card-goals-xg">-</span></div>
+                        </div>
+                        <div class="card-cards-row">
+                            <div class="card-pill"><span class="card-icon yellow-card"></span><span class="card-yellow">0</span></div>
+                            <div class="card-pill"><span class="card-icon red-card"></span><span class="card-red">0</span></div>
+                        </div>
+<!-- Skrytý modul pro standardky -->
+<div class="card-set-pieces mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    
+    <!-- 1. patro: Průměry na 90 minut -->
+    <div class="mb-2">
+        <span class="text-[9px] uppercase font-bold text-brand-primary block mb-1">Exekuce / 90 min</span>
+        <div class="flex gap-5 text-sm font-black text-gray-800">
+            <div title="Rohové kopy" class="flex items-center gap-1.5"><span class="opacity-80">🚩</span> <span class="sp-corners">0</span></div>
+            <div title="Přímé kopy" class="flex items-center gap-1.5"><span class="opacity-80">🎯</span> <span class="sp-freekicks">0</span></div>
+        </div>
+    </div>
+    
+    <!-- 2. patro: Absolutní počet penalt -->
+<div class="border-t border-gray-100 pt-2">
+        <span class="text-[9px] uppercase font-bold text-gray-500 block mb-1">Zahrávané penalty (celkem)</span>
+        <div title="Penalty" class="text-sm font-black text-gray-800 flex items-center gap-1.5">
+            <span class="opacity-80">⚽</span> <span class="sp-penalties">0</span>
+        </div>
+    </div>
+    
+</div>
+                    <!-- Skrytý modul pro brankáře -->
+<div class="card-gk-stats mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    <span class="text-[9px] uppercase font-bold text-brand-secondary block mb-2">Brankářské statistiky (celkem)</span>
+    <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Čistá konta</span>
+            <span class="gk-clean-sheets text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Obdr. góly</span>
+            <span class="gk-conceded text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Střely proti</span>
+            <span class="gk-shots text-sm font-black text-gray-800">0</span>
+        </div>
+    </div>
+</div>
+                    </div>
+                </div>
+                <div class="mt-auto 2xl:mt-0 2xl:col-span-2 relative h-[450px]">
+                    <canvas id="our-pizza-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRAVÁ STRANA: Hráč pro porovnání (Základně skryto) -->
+        <div id="our-scouting-right" class="w-0 min-w-0 opacity-0 overflow-hidden flex-shrink-0 snap-center transition-all duration-500 ease-in-out flex flex-col">
+            
+            <div class="flex flex-col sm:flex-row gap-2 mb-6">
+                <!-- Výběr TÝMU pro porovnání -->
+                <select id="our-compare-team-select" onchange="compareTeamChanged('our-')" class="border border-gray-300 rounded p-2 shadow-sm w-full sm:w-1/2">
+                    <option value="">-- Zvolte tým --</option>
+                </select>
+                <!-- Výběr HRÁČE pro porovnání -->
+                <select id="our-compare-player-select" onchange="renderPizzaChart(this.value, document.getElementById('our-compare-team-select').value, 'our-compare-pizza-canvas', 'our-compare-player-card')" class="border border-gray-300 rounded p-2 shadow-sm w-full sm:w-1/2 font-bold text-gray-800" disabled>
+                    <option value="">-- Vyberte hráče --</option>
+                </select>
+            </div>
+
+            <div class="flex-1 flex flex-col 2xl:grid 2xl:grid-cols-3 gap-6">
+                <div class="2xl:col-span-1" id="our-compare-player-card" style="display:none;">
+                    <div class="player-card">
+                        <div class="card-name">-</div>
+                        <div class="card-pos-age">-</div>
+                        <div class="card-stats-grid">
+                            <div class="card-stat-item"><span class="stat-label">Minuty / Zápasy</span><span class="card-minutes">-</span></div>
+                            <div class="card-stat-item"><span class="stat-label">Góly / xG</span><span class="card-goals-xg">-</span></div>
+                        </div>
+                        <div class="card-cards-row">
+                            <div class="card-pill"><span class="card-icon yellow-card"></span><span class="card-yellow">0</span></div>
+                            <div class="card-pill"><span class="card-icon red-card"></span><span class="card-red">0</span></div>
+                        </div>
+                        <!-- Skrytý modul pro standardky -->
+<div class="card-set-pieces mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    
+    <!-- 1. patro: Průměry na 90 minut -->
+    <div class="mb-2">
+        <span class="text-[9px] uppercase font-bold text-brand-primary block mb-1">Exekuce / 90 min</span>
+        <div class="flex gap-5 text-sm font-black text-gray-800">
+            <div title="Rohové kopy" class="flex items-center gap-1.5"><span class="opacity-80">🚩</span> <span class="sp-corners">0</span></div>
+            <div title="Přímé kopy" class="flex items-center gap-1.5"><span class="opacity-80">🎯</span> <span class="sp-freekicks">0</span></div>
+        </div>
+    </div>
+    
+    <!-- 2. patro: Absolutní počet penalt -->
+<div class="border-t border-gray-100 pt-2">
+        <span class="text-[9px] uppercase font-bold text-gray-500 block mb-1">Zahrávané penalty (celkem)</span>
+        <div title="Penalty" class="text-sm font-black text-gray-800 flex items-center gap-1.5">
+            <span class="opacity-80">⚽</span> <span class="sp-penalties">0</span>
+        </div>
+    </div>
+    
+</div>
+                      <!-- Skrytý modul pro brankáře -->
+<div class="card-gk-stats mt-2 pt-2 border-t border-gray-200" style="display:none;">
+    <span class="text-[9px] uppercase font-bold text-red-600 block mb-2">Brankářské statistiky (celkem)</span>
+    <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Čistá konta</span>
+            <span class="gk-clean-sheets text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Obdr. góly</span>
+            <span class="gk-conceded text-sm font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+            <span class="text-[9px] uppercase font-bold text-gray-400 block">Střely proti</span>
+            <span class="gk-shots text-sm font-black text-gray-800">0</span>
+        </div>
+    </div>
+</div>
+                    </div>
+                </div>
+                <div class="mt-auto 2xl:mt-0 2xl:col-span-2 relative h-[450px]">
+                    <canvas id="our-compare-pizza-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+  </div>
+   <!-- ANALÝZA FORMACÍ (NÁŠ TÝM) -->
+      <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5 mb-6">
+        <h3 class="text-md font-bold text-gray-900 flex items-center gap-2 mb-1">
+        Naše výkony podle rozestavení
+        </h3>
+        <p class="text-xs text-gray-500 mb-3">Srovnání ofenzivní a defenzivní síly v různých herních systémech.</p>
+        <div id="our-formations-container" class="overflow-x-auto">
+          <!-- Vykreslí JS -->
+        </div>
+      </div>
+     
+      <!-- Zápasy Dukly -->
+      <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+        <h3 class="text-lg font-bold text-gray-900 mb-4">Zápasy domácího týmu</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-700">
+            <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="py-2.5 px-3">Datum</th>
+                <th class="py-2.5 px-3">Soupeř</th>
+                <th class="py-2.5 px-2 text-center">Hřiště</th>
+                <th class="py-2.5 px-2 text-center">Skóre</th>
+                <th class="py-2 px-2 text-center text-indigo-700">Formace</th>
+                <th class="py-2.5 px-2 text-right">xG</th>
+                <th class="py-2.5 px-2 text-right">xGA</th>
+                <th class="py-2.5 px-2 text-right">Rozdíl xG</th>
+                <th class="py-2.5 px-2 text-right">Střely</th>
+                <th class="py-2.5 px-2 text-right">PPDA</th>
+              </tr>
+            </thead>
+            <tbody id="club-matches-body" class="divide-y divide-gray-100 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+    <!-- ========== ZÁLOŽKA: SKAUTING ========== -->
+    <section id="tab-scouting" class="tab-content hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-gray-300 pb-2">
+        <div>
+          <p class="text-xs text-brand-secondary uppercase font-bold tracking-wide">LIGOVÝ SKAUTING</p>
+          <h2 class="text-2xl font-black text-gray-900 tracking-tight">Hledání hráčů napříč soutěží</h2>
+          <p class="text-sm text-gray-600 mt-1">Porovnání podle postu, věku a přepočtu ratingu na cílovou roli.</p>
+        </div>
+        <div class="text-xs font-bold text-gray-500">
+          Nalezeno: <span id="scout-results-count" class="text-gray-900 font-black tabular-nums">0</span> hráčů ·
+          Shortlist: <span id="scout-shortlist-count" class="text-brand-primary font-black tabular-nums">0</span> ★
+        </div>
+      </div>
+
+      <!-- OVLÁDACÍ PANEL FILTRŮ -->
+      <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-4 space-y-4">
+        <!-- Řádek 1: Posty + Režim přepočtu -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wide mr-1">Post:</span>
+            <button data-pos="ALL" onclick="setScoutPosition('ALL')" class="scout-pos-btn">Všichni</button>
+            <button data-pos="GK" onclick="setScoutPosition('GK')" class="scout-pos-btn">GK</button>
+            <button data-pos="CB" onclick="setScoutPosition('CB')" class="scout-pos-btn">CB</button>
+            <button data-pos="FB" onclick="setScoutPosition('FB')" class="scout-pos-btn">FB</button>
+            <button data-pos="CM" onclick="setScoutPosition('CM')" class="scout-pos-btn">CM</button>
+            <button data-pos="AMW" onclick="setScoutPosition('AMW')" class="scout-pos-btn">AMW</button>
+            <button data-pos="CF" onclick="setScoutPosition('CF')" class="scout-pos-btn">CF</button>
+          </div>
+
+          <div class="inline-flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+            <button id="scout-mode-natural" onclick="setScoutMode('natural')">Jen přirozený post</button>
+            <button id="scout-mode-all" onclick="setScoutMode('all')">Všichni polaři jako CM</button>
+          </div>
+        </div>
+
+        <!-- Řádek 2: Minuty, Věk, Tým, Hledání, Přepínače -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-3 border-t border-gray-100 items-end">
+          <div>
+            <label class="text-[10px] font-bold text-gray-500 uppercase block mb-1">
+              Min. minut: <span id="scout-min-minutes-val" class="text-brand-secondary font-black tabular-nums">300</span>
+            </label>
+            <input type="range" id="scout-min-minutes" min="0" max="1500" step="50" value="300" oninput="onScoutFiltersChange()" class="w-full cursor-pointer">
+          </div>
+
+          <div>
+            <label for="scout-age-filter" class="text-[10px] font-bold text-gray-500 uppercase block mb-1">Věk</label>
+            <select id="scout-age-filter" onchange="onScoutFiltersChange()" class="w-full bg-white border border-gray-300 text-xs font-bold text-gray-700 rounded px-2.5 py-1.5 outline-none">
+              <option value="ALL">Bez omezení věku</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="scout-team-filter" class="text-[10px] font-bold text-gray-500 uppercase block mb-1">Tým</label>
+            <select id="scout-team-filter" onchange="onScoutFiltersChange()" class="w-full bg-white border border-gray-300 text-xs font-bold text-gray-700 rounded px-2.5 py-1.5 outline-none">
+              <option value="ALL">Všechny týmy</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="scout-search-input" class="text-[10px] font-bold text-gray-500 uppercase block mb-1">Hledat hráče</label>
+            <input type="text" id="scout-search-input" placeholder="Příjmení..." oninput="onScoutFiltersChange()" class="w-full bg-white border border-gray-300 text-xs font-semibold text-gray-800 rounded px-2.5 py-1.5 outline-none focus:border-brand-secondary">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-700">
+              <input type="checkbox" id="scout-hide-our-team" onchange="onScoutFiltersChange()" class="rounded cursor-pointer">
+              <span>Skrýt náš tým</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-700">
+              <input type="checkbox" id="scout-only-shortlist" onchange="onScoutFiltersChange()" class="rounded cursor-pointer">
+              <span>Jen Shortlist (★)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2D SCATTER PLOT -->
+      <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">2D Skautingová mapa (Hledač extrémů)</h3>
+            <p class="text-xs text-gray-500">Kliknutím na bod otevřeš detail a Pizza graf hráče. Zlatá = náš tým / shortlist.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="scout-scatter-presets" class="flex flex-wrap gap-1.5"></div>
+            <select id="scout-scatter-x" onchange="onScoutFiltersChange()" class="border border-gray-300 rounded px-2 py-1 text-xs font-bold text-gray-700 bg-gray-50"></select>
+            <span class="text-xs font-bold text-gray-400">vs.</span>
+            <select id="scout-scatter-y" onchange="onScoutFiltersChange()" class="border border-gray-300 rounded px-2 py-1 text-xs font-bold text-gray-700 bg-gray-50"></select>
+          </div>
+        </div>
+        <div class="relative h-[360px] w-full">
+          <canvas id="scoutingScatterChart"></canvas>
+        </div>
+      </div>
+
+      <!-- DETAIL VYBRANÉHO HRÁČE (OTEVŘE SE PO KLIKNUTÍ) -->
+      <div id="scouting-detail-panel" class="hidden bg-white border-2 border-brand-secondary/30 rounded-lg shadow-sm p-5">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 pb-3 border-b border-gray-200">
+          <h3 id="scouting-detail-title" class="text-lg font-black text-gray-900">Detail hráče</h3>
+          <div class="flex items-center gap-2">
+            <button onclick="exportPlayerPNG('scouting-', 'basic')" class="px-3 py-1.5 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 rounded border border-gray-300 transition">
+              PNG Profil
+            </button>
+            <button onclick="exportPlayerPNG('scouting-', 'extended')" class="px-3 py-1.5 text-xs font-bold bg-brand-secondary hover:opacity-90 text-white rounded shadow-sm transition">
+              PNG Rozšířený (+ indexy)
+            </button>
+            <button onclick="closeScoutingDetail()" class="px-2.5 py-1.5 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-600 rounded transition">
+              ✕ Zavřít
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+          <div id="scouting-player-card" style="display:none;">
+            <div class="player-card">
+              <div class="card-name">-</div>
+              <div class="card-pos-age">-</div>
+              <div class="card-stats-grid">
+                <div class="card-stat-item"><span class="stat-label">Minuty / Zápasy</span><span class="card-minutes">-</span></div>
+                <div class="card-stat-item"><span class="stat-label">Góly / xG</span><span class="card-goals-xg">-</span></div>
+              </div>
+              <div class="card-cards-row">
+                <div class="card-pill"><span class="card-icon yellow-card"></span><span class="card-yellow">0</span></div>
+                <div class="card-pill"><span class="card-icon red-card"></span><span class="card-red">0</span></div>
+              </div>
+              <div class="card-set-pieces mt-2 pt-2 border-t border-gray-200" style="display:none;">
+                <div class="mb-2">
+                  <span class="text-[9px] uppercase font-bold text-brand-primary block mb-1">Exekuce / 90 min</span>
+                  <div class="flex gap-5 text-sm font-black text-gray-800">
+                    <div class="flex items-center gap-1.5"><span class="opacity-80">🚩</span> <span class="sp-corners">0</span></div>
+                    <div class="flex items-center gap-1.5"><span class="opacity-80">🎯</span> <span class="sp-freekicks">0</span></div>
+                  </div>
+                </div>
+                <div class="border-t border-gray-100 pt-2">
+                  <span class="text-[9px] uppercase font-bold text-gray-500 block mb-1">Zahrávané penalty (celkem)</span>
+                  <div class="text-sm font-black text-gray-800 flex items-center gap-1.5"><span class="opacity-80">⚽</span> <span class="sp-penalties">0</span></div>
+                </div>
+              </div>
+              <div class="card-gk-stats mt-2 pt-2 border-t border-gray-200" style="display:none;">
+                <span class="text-[9px] uppercase font-bold text-brand-secondary block mb-2">Brankářské statistiky (celkem)</span>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+                    <span class="text-[9px] uppercase font-bold text-gray-400 block">Čistá konta</span>
+                    <span class="gk-clean-sheets text-sm font-black text-gray-800">0</span>
+                  </div>
+                  <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+                    <span class="text-[9px] uppercase font-bold text-gray-400 block">Obdr. góly</span>
+                    <span class="gk-conceded text-sm font-black text-gray-800">0</span>
+                  </div>
+                  <div class="bg-white border border-gray-200 rounded p-1.5 shadow-sm">
+                    <span class="text-[9px] uppercase font-bold text-gray-400 block">Střely proti</span>
+                    <span class="gk-shots text-sm font-black text-gray-800">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-2 relative h-[430px]">
+            <canvas id="scouting-pizza-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- DYNAMICKÁ TABULKA -->
+      <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead id="scouting-table-head" class="text-xs uppercase bg-gray-50 border-b border-gray-200"></thead>
+            <tbody id="scouting-table-body" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- ========== ZÁLOŽKA 5: KONCEPCE (Texty) ========== -->
+    <section id="tab-concept" class="tab-content hidden space-y-6">
+      <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6 max-w-4xl">
+        <h2 class="text-2xl font-black text-gray-900 tracking-tight mb-4">Koncepce a hranice měření</h2>
+        <div class="space-y-4 text-sm text-gray-700 leading-relaxed">
+          <p>Členění vychází z dodané koncepce výchovy v dorostu FK Dukla Praha. Výběr metrik je analytické převedení principů, nikoli klubem stanovené číselné cíle.</p>
+          <p>Týmové statistiky neměří osobnost, charakter, radost, schopnost učit se, individuální vývoj ani posun do mužů. Kondiční rozvoj vyžaduje GPS a testy; variabilita formací a práce bez míče vyžadují video a hráčská data.</p>
+          <p><strong>Jeden řádek představuje výkon jednoho týmu v utkání.</strong> Zápas proto obsahuje dva týmové řádky.</p>
+          <p>xG, xGA, střely a PPDA jsou průměry na dostupný zápas, bez přepočtu na 90 minut. Přesnost přihrávek je podíl součtu přesných a všech přihrávek.</p>
+          <p>Ligové pořadí zde vyjadřuje vybranou metriku, nikoli body v soutěži. Výběr dostupných zápasů může ovlivnit průměry; zvlášť u týmů s nižším pokrytím.</p>
+          <p>Data pocházejí z exportů Wyscout Team Stats. Excel a tento dashboard nenahrazuje mapy, hráčské detaily ani časový průběh PDF a videa.</p>
+                  </div>
+      </div>
+          <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6 max-w-4xl space-y-6">
+        <h2 class="text-2xl font-black text-gray-900 tracking-tight border-b border-gray-200 pb-3">
+          Hráčský modul: Rating a čtení grafů
+        </h2>
+
+        <!-- 1. HRÁČSKÝ RATING -->
+        <div class="space-y-3 text-sm text-gray-700 leading-relaxed">
+          <h3 class="text-base font-bold text-brand-secondary uppercase tracking-wide">1. Jak vzniká hráčský rating (5,0 – 10,0)</h3>
+          <p>
+            Rating není subjektivní známka za jeden zápas, ale datový výkonnostní index postavený na <strong>statistické metodě Z-score</strong>. Hráč je vždy porovnáván výhradně s ligovým mediánem své vlastní věkové kategorie a svého postu (6 skupin: <strong>GK, CB, FB, CM, AMW, CF</strong>) – stoper tedy nikdy nesoutěží v počtu gólů s hrotovým útočníkem.
+          </p>
+          <p>
+            Každý post má nastavenou sadu klíčových metrik s různou vahou, která odráží požadavky moderního a aktivního fotbalu (progresivní přihrávky, průnikovost do finální třetiny, úspěšnost 1v1, intenzita bránění, xG/xA či zabráněné góly u brankářů). Aby nedocházelo ke zkreslení na malém vzorku, rating se počítá až od <strong>300 odehraných minut</strong> (hráči pod limitem mají pomlčku <strong>—</strong>).
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1 text-xs font-bold">
+            <span class="px-2.5 py-1 rounded text-white bg-[#0284c7]">8,0+ · Ligová elita</span>
+            <span class="px-2.5 py-1 rounded text-white bg-[#16a34a]">7,0 – 7,9 · Nadprůměr ligy</span>
+            <span class="px-2.5 py-1 rounded text-white bg-[#d97706]">6,2 – 6,9 · Ligový standard (medián = 6,6)</span>
+            <span class="px-2.5 py-1 rounded text-white bg-[#dc2626]">pod 6,2 · Podprůměr ligy</span>
+          </div>
+        </div>
+
+        <!-- 2. JAK ČÍST PIZZA GRAFY -->
+        <div class="space-y-3 text-sm text-gray-700 leading-relaxed border-t border-gray-100 pt-5">
+          <h3 class="text-base font-bold text-brand-secondary uppercase tracking-wide">2. Jak číst hráčské (Pizza) grafy</h3>
+          <p>
+            Graf kombinuje dva údaje najednou: <strong>délka barevné výseče</strong> ukazuje <strong>percentil (0 – 100)</strong>, zatímco <strong>číslo v bílém rámečku</strong> je reálná naměřená hodnota hráče (zpravidla přepočtená na 90 minut nebo v procentech). Pokud má hráč v nějaké metrice 85. percentil, znamená to, že je v ní statisticky lepší než 85 % ostatních hráčů ve zvolené skupině.
+          </p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Hráči v poli (16 metrik):</strong> <span class="text-emerald-600 font-bold">Zelená</span> = obrana a souboje · <span class="text-orange-500 font-bold">Oranžová</span> = rozehrávka a progrese · <span class="text-blue-500 font-bold">Modrá</span> = zisky, 1v1 a kreativita · <span class="text-purple-600 font-bold">Fialová</span> = zakončení a vápno.</li>
+            <li><strong>Brankáři (12 metrik):</strong> <span class="text-brand-secondary font-bold">Červená</span> = chytání, xGA, zabráněné góly a výběhy · <span class="text-purple-600 font-bold">Fialová</span> = hra nohou a distribuce. U obdržených gólů je osa obrácená (čím méně gólů, tím větší výseč).</li>
+          </ul>
+        </div>
+
+        <!-- 3. FILTRY A PŘEPÍNAČ ZÓN -->
+        <div class="space-y-3 text-sm text-gray-700 leading-relaxed border-t border-gray-100 pt-5">
+          <h3 class="text-base font-bold text-brand-secondary uppercase tracking-wide">3. Přepínač zón (Referenční skupina) a filtry</h3>
+          <p>
+            Roletka <strong>„Počítat percentil vůči“</strong> určuje, s kým zrovna hráče v grafu porovnáváte. V základním nastavení (<em>Celá liga – všichni v poli</em>) uvidíte profil hráče napříč celou soutěží – u stopera tak přirozeně vyniknou zelené a oranžové výseče, zatímco fialové (střelba) budou nízké.
+          </p>
+          <p>
+            Jakmile ale přepnete filtr na <strong>Pouze obránci / Pouze záložníci / Pouze útočníci</strong>, všechny výseče se okamžitě přepočítají jen vůči hráčům ze stejné řady. Přesně tak poznáte, zda je váš stoper nadprůměrný v rozehrávce i mezi ostatními obránci, nebo jestli je váš útočník silný v presinku oproti jiným forvardům. <em>(Pozn.: U brankářů se graf vždy automaticky počítá výhradně proti ostatním brankářům.)</em>
+          </p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Posuvník minut:</strong> Filtruje jak výběr hráčů v roletce, tak ligový vzorek, proti kterému se percentily počítají.</li>
+            <li><strong>Jen exekutoři / Pouze brankáři:</strong> Rychlé filtry pro vyhledání hráčů zahrávajících standardní situace (rohy, přímé kopy, penalty) nebo gólmanů daného týmu.</li>
+          </ul>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-gray-300 px-6 py-4 text-center text-xs text-gray-500 font-medium mt-auto">
+    FK Dukla Praha · sezona 2026/27 · Dynamická data Wyscout + Google Sheets
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const CONFIG = {
+      category: "U19",
+      primaryTeam: "Dukla Praha U19",
+      ourTeam: "Dukla Praha U19",
+      csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxM778YVwjtCfQAaVDSoCylfIU7dSye9vR8lUwi9Fp7pmXJxb7F-OXM-w5rQL1e4PY-GoceT4_gRcn/pub?gid=0&single=true&output=csv",
+      facrCsvUrl: "rozpis_U19.csv",
+      playersCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTtgZg75pP-MytWN3ATzxRtVhR8oh1RuozT_kc82dLyYqGKLKk_WTSCcdR_mMRYJ7aFrTbXjLel6v_B/pub?gid=108088948&single=true&output=csv",
+      /*facrKody: {
+
+      }*/
+    };
+  </script>
+</body>
+</html>

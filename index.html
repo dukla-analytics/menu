@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DUKLA ANALYTIKA · Rozcestník</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style/style.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          primary: 'var(--brand-primary)',
+          secondary: 'var(--brand-secondary)',
+        }
+      },
+      fontFamily: {
+        sans: ['Roboto', 'sans-serif'],
+      },
+      fontWeight: {
+        bold: '500',
+        black: '700',
+      }
+    }
+  }
+}
+  </script>
+  <style>
+    .hero-bg {
+      background-color: #1b0a10;
+      background-image:
+        radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--brand-primary, #d99b16) 22%, transparent), transparent 45%),
+        radial-gradient(circle at 82% 85%, color-mix(in srgb, var(--brand-secondary, #7a1527) 65%, transparent), transparent 55%),
+        linear-gradient(135deg, #16090e 0%, color-mix(in srgb, var(--brand-secondary, #7a1527) 60%, #111827) 55%, #12151e 100%);
+    }
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+  </style>
+</head>
+<body class="hero-bg relative min-h-screen flex items-center justify-center p-6 font-sans overflow-x-hidden">
+
+  <!-- Jemná analytická mřížka na pozadí -->
+  <div class="hero-grid fixed inset-0 pointer-events-none"></div>
+
+  <!-- Logo na pozadí: na mobilu uprostřed, na desktopu vpravo vedle karty -->
+  <div class="fixed inset-0 flex items-center justify-center p-6 pointer-events-none select-none overflow-hidden">
+    <div class="w-full max-w-6xl flex items-center justify-center lg:justify-end">
+      <img src="style/logo.png"
+           alt=""
+           aria-hidden="true"
+           onerror="this.style.display='none'"
+           class="w-[560px] lg:w-[440px] xl:w-[520px] max-w-none opacity-[0.12] lg:opacity-80">
+    </div>
+  </div>
+
+  <!-- Hlavní karta: na mobilu uprostřed, na desktopu vyosená doleva -->
+  <div class="relative z-10 w-full max-w-6xl flex items-center justify-center lg:justify-start">
+    <div class="max-w-md w-full bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl p-8 text-center border-t-8 border-brand-secondary">
+      
+      <!-- Logo / Ikona -->
+      <div class="w-24 h-24 mx-auto bg-brand-secondary text-white font-black flex items-center justify-center text-5xl rounded-xl shadow-inner mb-6">
+        :D
+      </div>
+      
+      <!-- Titulek -->
+      <h1 class="text-3xl font-black tracking-tight text-gray-900 uppercase mb-1">
+        DUKLA <span class="text-gray-500 font-light">ANALYTIKA</span>
+      </h1>
+      <p class="text-sm text-gray-500 font-medium tracking-wide uppercase mb-8 border-b border-gray-200 pb-6">
+        Výběr kategorie
+      </p>
+
+      <!-- Tlačítka -->
+      <div class="space-y-4">
+        <a href="U19.html" class="flex items-center justify-between w-full bg-gray-50 hover:bg-brand-secondary hover:text-white text-gray-800 font-black text-xl py-4 px-6 rounded-xl border-2 border-gray-200 hover:border-brand-secondary transition-all duration-200 shadow-sm hover:shadow-md group">
+          <span>KATEGORIE U19</span>
+          <span class="w-10 h-10 rounded-lg bg-white border border-gray-200 group-hover:bg-white/20 group-hover:border-white/30 flex items-center justify-center text-brand-primary group-hover:text-white transition-all duration-200">
+            <svg class="w-6 h-6 transform group-hover:translate-x-1 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="M13 5l7 7-7 7"></path>
+            </svg>
+          </span>
+        </a>
+        
+        <a href="U17.html" class="flex items-center justify-between w-full bg-gray-50 hover:bg-brand-secondary hover:text-white text-gray-800 font-black text-xl py-4 px-6 rounded-xl border-2 border-gray-200 hover:border-brand-secondary transition-all duration-200 shadow-sm hover:shadow-md group">
+          <span>KATEGORIE U17</span>
+          <span class="w-10 h-10 rounded-lg bg-white border border-gray-200 group-hover:bg-white/20 group-hover:border-white/30 flex items-center justify-center text-brand-primary group-hover:text-white transition-all duration-200">
+            <svg class="w-6 h-6 transform group-hover:translate-x-1 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="M13 5l7 7-7 7"></path>
+            </svg>
+          </span>
+        </a>
+        
+        <a href="U15.html" class="flex items-center justify-between w-full bg-gray-50 hover:bg-brand-secondary hover:text-white text-gray-800 font-black text-xl py-4 px-6 rounded-xl border-2 border-gray-200 hover:border-brand-secondary transition-all duration-200 shadow-sm hover:shadow-md group">
+          <span>KATEGORIE U15</span>
+          <span class="w-10 h-10 rounded-lg bg-white border border-gray-200 group-hover:bg-white/20 group-hover:border-white/30 flex items-center justify-center text-brand-primary group-hover:text-white transition-all duration-200">
+            <svg class="w-6 h-6 transform group-hover:translate-x-1 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="M13 5l7 7-7 7"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+      
+      <!-- Patička -->
+      <div class="mt-10 text-xs text-gray-400 font-medium">
+        FK Dukla Praha · Sezona 2026/27
+      </div>
+      
+    </div>
+  </div>
+
+</body>
+</html>
