@@ -1,0 +1,50 @@
+name: Aktualizace rozpisu FAČR
+
+on:
+  schedule:
+    # Každé pondělí v 06:00 UTC (7:00 zimní / 8:00 letní čas)
+    - cron: '0 6 * * 1'
+    # Kdybys chtěl i nedělní večer po zápasech, odkomentuj řádek níže:
+    # - cron: '0 20 * * 0'
+  workflow_dispatch: # Ruční spuštění tlačítkem přímo na GitHubu
+
+permissions:
+  contents: write
+
+jobs:
+  stahnout-rozpis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Stažení repozitáře
+        uses: actions/checkout@v4
+
+      - name: Nastavení Pythonu
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalace knihoven
+        run: pip install -r requirements.txt
+
+      - name: Spuštění rozpis.py
+        run: python rozpis.py
+
+      - name: Uložení a push CSV do repozitáře
+        shell: bash
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          shopt -s nullglob
+          files=(rozpis_*.csv)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "Nebyly vygenerovány žádné soubory rozpis_*.csv."
+            exit 0
+          fi
+          git add "${files[@]}"
+          if ! git diff --staged --quiet; then
+            git commit -m "Automatická aktualizace rozpisů FAČR"
+            git push
+          else
+            echo "Žádné nové výsledky – CSV soubory zůstaly beze změny."
+          fi
